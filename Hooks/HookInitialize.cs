@@ -1,14 +1,17 @@
 using Microsoft.Extensions.Configuration;
 using NorthumbriaHealthcare.Automation.Configuration;
 using NorthumbriaHealthcare.Automation.Drivers;
-using NorthumbriaHealthcare.Automation.tests.NorthumbriaHealthcare.AcceptanceTests.Utilities;
+using NorthumbriaHealthcare.Automation.Utilities;
 using Reqnroll;
 using Reqnroll.BoDi;
 
-namespace NorthumbriaHealthcare.Automation.tests.NorthumbriaHealthcare.AcceptanceTests.Hooks;
+namespace NorthumbriaHealthcare.Automation.Hooks;
 
 [Binding]
-public class HookInitialize(Driver driver, IObjectContainer objectContainer, ScenarioContext scenarioContext)
+public class HookInitialize(
+    Driver driver, 
+    IObjectContainer objectContainer, 
+    ScenarioContext scenarioContext)
 {
     private static TestSettings? _testSettings;
 
@@ -16,7 +19,8 @@ public class HookInitialize(Driver driver, IObjectContainer objectContainer, Sce
     public static void BeforeTestRun()
     {
         BuildTestConfigurationAsync();
-        AllureReporting.WriteEnvironmentInfo(_testSettings!.Browser, _testSettings.BaseUrl, _testSettings.HeadLessMode);
+        AllureManager.CleanupOldReports();
+        AllureManager.WriteEnvironmentInfo(_testSettings!.Browser, _testSettings.BaseUrl, _testSettings.HeadLessMode);
     }
 
     [BeforeScenario]
@@ -24,6 +28,26 @@ public class HookInitialize(Driver driver, IObjectContainer objectContainer, Sce
     {
         objectContainer.RegisterInstanceAs(_testSettings);
         await driver.InitializePlaywright(_testSettings);
+    }
+
+    [AfterStep]
+    public async Task AfterStep()
+    {
+        try
+        {
+            if (scenarioContext.StepContext.TestError != null)
+            {
+                if (!driver.Page.IsClosed)
+                {
+                    await AllureManager.AttachScreenshotAsync(driver.Page);
+                    AllureManager.AttachText("Current URL", driver.Page.Url);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Unable to capture failure evidence: {e.Message}");
+        }
     }
 
     [AfterScenario]
@@ -35,8 +59,8 @@ public class HookInitialize(Driver driver, IObjectContainer objectContainer, Sce
             {
                 if (!driver.Page.IsClosed)
                 {
-                    await AllureReporting.AttachScreenshotAsync(driver.Page);
-                    AllureReporting.AttachText("Current URL", driver.Page.Url);
+                    await AllureManager.AttachScreenshotAsync(driver.Page);
+                    AllureManager.AttachText("Current URL", driver.Page.Url);
                 }
             }
         }
@@ -53,20 +77,20 @@ public class HookInitialize(Driver driver, IObjectContainer objectContainer, Sce
     [AfterTestRun]
     public static async Task AfterTestRun()
     {
+        await AllureManager.GenerateHtmlReportAsync();
     }
 
     private static void BuildTestConfigurationAsync()
     {
         IConfiguration configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-            .AddJsonFile("appsettings.Local.json", optional: false, reloadOnChange: true)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
             .AddUserSecrets<TestSettings>()
             .AddEnvironmentVariables()
             .Build();
 
         _testSettings = configuration.GetRequiredSection(TestSettings.SectionName).Get<TestSettings>() ??
                         throw new InvalidOperationException("Unable to load appsettings.json.");
-        ;
     }
 }
