@@ -19,9 +19,7 @@ artifacts/
 # ==========================================
 [Tt]est[Rr]esults/
 allure-results/
-**/allure-report/export/
-**/allure-report/history/
-**/allure-report/summary.json
+allure-report/
 allure-reports/
 *.trx
 *.coverage
