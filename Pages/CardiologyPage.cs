@@ -1,9 +1,12 @@
 using Microsoft.Playwright;
+using NorthumbriaHealthcare.Automation.Drivers;
 
 namespace NorthumbriaHealthcare.Automation.Pages;
 
-public class CardiologyPage(IPage page)
+public class CardiologyPage(PlaywrightDriver driver)
 {
+    private readonly IPage _page = driver.Page;
+    
     public ILocator PageHeading =>
-        page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cardiology", Exact = true });
+        _page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cardiology", Exact = true });
 }

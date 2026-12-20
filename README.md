@@ -4,16 +4,16 @@ These acceptance tests check whether visitors can find healthcare services on th
 
 ## Test coverage
 
-The [feature file](Features/HealthcareWebsiteSearch.feature) defines one scenario outline with three examples and three standalone scenarios, for six test cases. Each case opens the home page.
+[HealthcareSearch.feature](Features/Search/HealthcareSearch.feature) defines **six test cases**. Each case opens the NHS website, checks the home page title and declines optional cookies.
 
-| Scenario | Search term | Expected behaviour |
-| --- | --- | --- |
-| Find a service | `Cardiology`, `Diabetes`, `Pharmacy` (one case each) | The search box keeps the exact term, the first page shows at least one result and the no-results message stays hidden. |
-| Search for an unknown topic | `Cardology` (deliberate misspelling) | The site displays “No page results found.” |
-| Submit an empty search | Empty input | The site displays “You might also be interested in...” |
-| Open a service page | `Cardiology` | The Cardiology link opens a page with the heading “Cardiology”. |
+| Scenario | Tags | Cases | What the test checks |
+| --- | --- | ---: | --- |
+| Find healthcare information by keyword | `@smoke`, `@criticalPath` | 3 | For `Cardiology`, `Diabetes` and `Pharmacy`, the search field retains the keyword, the results heading and list are visible, and neither no-results message is visible. |
+| Search for a keyword with no matching results | `@regression` | 1 | Searching for `Cardology` (deliberate misspelling) displays both “No page results found.” and “No file results found.” |
+| View suggestions after an empty search | `@regression` | 1 | Submitting an empty search displays the heading “You might also be interested in...” |
+| Open a service page from the search results | `@regression` | 1 | Selecting the link named exactly “Cardiology” opens a page with a visible “Cardiology” heading. |
 
-The [step definitions](StepDefinitions/WebsiteSearchSteps.cs) count results without validating every link. The navigation test selects the link by its exact name, so it can pass even if Cardiology appears further down the list.
+**Coverage limits** — The [keyword assertions](StepDefinitions/SearchSteps.cs) check the results list as a whole. They do not verify that every result contains a link or that the results are relevant to the keyword. The navigation scenario checks one named link regardless of its position.
 
 ## Technology stack
 
@@ -35,10 +35,10 @@ Install the .NET 10 SDK and PowerShell 7 (`pwsh`) on both Windows and macOS. Pow
 | [Features/](Features/) | Search scenarios, shared background steps and example terms |
 | [StepDefinitions/](StepDefinitions/) | C# bindings for Given, When and Then steps, including assertions |
 | [Pages/](Pages/) | Locators and actions for the home, results and Cardiology pages |
-| [Drivers/Driver.cs](Drivers/Driver.cs) | Creates and closes the Playwright browser, context and page |
+| [Drivers/PlaywrightDriver.cs](Drivers/PlaywrightDriver.cs) | Creates and closes the Playwright browser, context and page |
 | [Configuration/TestSettings.cs](Configuration/TestSettings.cs) | Typed settings for navigation and browser launch |
 | [Hooks/HookInitialize.cs](Hooks/HookInitialize.cs) | Run setup, scenario lifecycle and failure handling |
-| [Utilities/AllureManager.cs](Utilities/AllureManager.cs) | Report cleanup, environment details, attachments and HTML generation |
+| [Reporting/AllureManager.cs](Reporting/AllureManager.cs) | Report cleanup, environment details, attachments and HTML generation |
 | `TestReports/` | Generated Allure HTML reports |
 | [pipeline.yml](pipeline.yml) and [TestData/](TestData/) | Empty pipeline placeholder and JSON test data. The search outline reads its examples directly from the feature. |
 
@@ -50,21 +50,21 @@ Run all commands from the repository root, which contains [Northumbria.Acceptanc
 
 ### 2. Configure the website and browser
 
-For optional local overrides, create `appsettings.Local.json` beside the project file. If it already exists, update the values you need. Keep this file out of version control.
+The shared [appsettings.json](appsettings.json) opens Chromium in headed mode at 1920 × 1080. For optional local overrides, create `appsettings.Local.json` beside the project file. If it already exists, update the values you need. Keep this file out of version control.
 
 ```json
 {
   "TestSettings": {
     "BaseUrl": "https://www.northumbria.nhs.uk/",
     "Browser": "chromium",
-    "HeadLessMode": true,
+    "Headless": true,
     "ViewportWidth": 1440,
     "ViewportHeight": 900
   }
 }
 ```
 
-Set `HeadLessMode` to `false` to watch the browser. The driver passes the dimensions as a window-size launch argument. It disables Playwright's fixed viewport, so the content area can vary by browser.
+The example runs headlessly. Set `Headless` to `false` to watch the browser. The driver applies `ViewportWidth` and `ViewportHeight` to each browser context.
 
 ### 3. Build and install Chromium
 
@@ -106,7 +106,7 @@ dotnet test --filter "TestCategory=criticalPath"
 dotnet test --filter "TestCategory=regression"
 
 # Run only the navigation scenario
-dotnet test --filter "FullyQualifiedName~NavigateToASearchResult"
+dotnet test --filter "FullyQualifiedName~OpenAServicePageFromTheSearchResults"
 ```
 
 ## Run from the IDE
@@ -116,17 +116,17 @@ Complete the browser installation and configuration above, open the project and 
 - **Visual Studio** — Open **Test → Test Explorer**. Expand the test project, select a scenario or example row and choose **Run** or **Debug**. Use **Run All** for the suite.
 - **JetBrains Rider** — Open **View → Tool Windows → Unit Tests**. Expand the project and select a test or the project node. Choose **Run** or **Debug**.
 
-The search outline appears as three parameterized cases. Look for `SearchForHealthcareInformation` and expand it to select a single term. If discovery is empty, check the build output and compare with `dotnet test --list-tests`.
+The search outline appears as three parameterized cases. Look for `FindHealthcareInformationByKeyword` and expand it to select a single term. If discovery is empty, check the build output and compare with `dotnet test --list-tests`.
 
 ## Allure reports
 
 NUnit shows the outcome in your terminal or IDE. With the Allure CLI installed, the test runner also generates and tries to open `TestReports/allure-report/index.html`.
 
-On failure, the runner tries to attach a full-page screenshot and the current URL. **Save any reports you want to keep before the next run.** The runner clears previous raw results at startup.
+When a step fails, the runner tries to attach a full-page screenshot and the current URL. **Save any reports you want to keep before the next run.** The runner clears previous raw results at startup.
 
 ## Framework architecture
 
-[CommonSteps](StepDefinitions/CommonSteps.cs) opens the home page and checks its title. [HomePage](Pages/HomePage.cs) submits the search. [ResultPage](Pages/ResultPage.cs) waits for the search URL and DOM to load before the steps check the results or follow a link.
+[CommonSteps](StepDefinitions/CommonSteps.cs) opens the home page and checks its title against `Homepage.Title` in [testData.json](TestData/testData.json). The build embeds this file as `testData.json` in the test assembly. Rebuild after editing it. The hooks load it once per run and inject `TestData` into the steps. [HomePage](Pages/HomePage.cs) submits the search. [SearchResultPage](Pages/SearchResultPage.cs) waits for the search URL and DOM to load before the steps check the results or follow a link.
 
 ### Configuration
 
@@ -142,31 +142,24 @@ To show the browser for one test run, use the command for your platform. Both ex
 **Windows (PowerShell 7)**
 
 ```powershell
-pwsh -NoProfile -Command '$env:TestSettings__HeadLessMode = "false"; dotnet test'
+pwsh -NoProfile -Command '$env:TestSettings__Headless = "false"; dotnet test'
 ```
 
 **macOS (Zsh or Bash)**
 
 ```sh
-TestSettings__HeadLessMode=false dotnet test
+TestSettings__Headless=false dotnet test
 ```
 
 ### Dependency injection
 
-Reqnroll uses BoDi to inject the same `Driver` into the hooks and step definitions for each scenario. The hooks register the shared `TestSettings` instance. [WebsiteSearchSteps](StepDefinitions/WebsiteSearchSteps.cs) stores the search term in `ScenarioContext` so the navigation step can reuse it.
+Reqnroll uses BoDi to inject the same `PlaywrightDriver` into the hooks and step definitions for each scenario. The hooks register the shared `TestSettings` instance. [SearchSteps](StepDefinitions/SearchSteps.cs) stores the search term in `ScenarioContext` so the navigation step can reuse it.
 
 ### Browser lifecycle and parallel execution
 
-[Driver](Drivers/Driver.cs) starts a fresh browser, context and page for each scenario or example row. After each case, the hook closes the context and browser and disposes Playwright.
+[PlaywrightDriver](Drivers/PlaywrightDriver.cs) launches one browser per test run. Each scenario or example gets its own browser context and page. The hooks close the context after each case, then close the browser and dispose Playwright at the end of the run.
 
-[HookInitialize.cs](Hooks/HookInitialize.cs) sets NUnit's assembly-wide `ParallelScope.All`, so scenarios can run concurrently by default. The runner determines the worker count. [appsettings.json](appsettings.json) controls browser settings only.
-
-To run sequentially for one invocation, use the first command below. To allow two workers, use the second.
-
-```sh
-dotnet test -- NUnit.NumberOfTestWorkers=0
-dotnet test -- NUnit.NumberOfTestWorkers=2
-```
+The suite runs sequentially by default. The project does not enable NUnit parallel execution or expose a parallel execution switch in `appsettings.json`.
 
 ## Troubleshooting
 

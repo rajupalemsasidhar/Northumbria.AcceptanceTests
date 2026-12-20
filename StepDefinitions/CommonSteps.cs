@@ -7,19 +7,19 @@ using Reqnroll;
 namespace NorthumbriaHealthcare.Automation.StepDefinitions;
 
 [Binding]
-public class CommonSteps(Driver driver, TestSettings testSettings)
+public class CommonSteps(PlaywrightDriver playwrightDriver, TestSettings testSettings, TestData testData)
 {
-    private readonly HomePage _homePage = new(driver.Page);
+    private readonly HomePage _homePage = new(playwrightDriver);
 
-    [Given("the user navigates to the healthcare website")]
-    public async Task GivenTheUserNavigatesToTheHealthcareWebsite()
+    [Given("the user is on the healthcare website")]
+    public async Task GivenTheUserIsOnTheHealthcareWebsite()
     {
-        await driver.Page.GotoAsync(testSettings.BaseUrl!);
-        await Assertions.Expect(driver.Page).ToHaveTitleAsync("Home :: Northumbria Healthcare NHS Foundation Trust");
+        await playwrightDriver.Page.GotoAsync(testSettings.BaseUrl!);
+        await Assertions.Expect(playwrightDriver.Page).ToHaveTitleAsync(testData.Homepage["Title"]);
     }
 
-    [Given("user declined the cookies")]
-    public async Task GivenUserDeclinedTheCookies()
+    [Given("the user has declined optional cookies")]
+    public async Task GivenTheUserHasDeclinedOptionalCookies()
     {
         await _homePage.ClickOnDeclineCookiesAsync();
         await _homePage.HideAccessibilityAsync();

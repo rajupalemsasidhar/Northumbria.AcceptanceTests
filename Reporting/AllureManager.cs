@@ -4,7 +4,7 @@ using Allure.Net.Commons;
 using Microsoft.Playwright;
 using static System.Diagnostics.Process;
 
-namespace NorthumbriaHealthcare.Automation.Utilities;
+namespace NorthumbriaHealthcare.Automation.Reporting;
 
 public class AllureManager
 {
