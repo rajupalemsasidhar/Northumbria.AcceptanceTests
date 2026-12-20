@@ -4,12 +4,13 @@ These acceptance tests check whether visitors can find healthcare services on th
 
 ## Test coverage
 
-The [feature file](Features/HealthcareWebsiteSearch.feature) defines three scenarios that produce five test cases. Each case opens the home page.
+The [feature file](Features/HealthcareWebsiteSearch.feature) defines one scenario outline with three examples and three standalone scenarios, for six test cases. Each case opens the home page.
 
 | Scenario | Search term | Expected behaviour |
 | --- | --- | --- |
 | Find a service | `Cardiology`, `Diabetes`, `Pharmacy` (one case each) | The search box keeps the exact term, the first page shows at least one result and the no-results message stays hidden. |
 | Search for an unknown topic | `Cardology` (deliberate misspelling) | The site displays “No page results found.” |
+| Submit an empty search | Empty input | The site displays “You might also be interested in...” |
 | Open a service page | `Cardiology` | The Cardiology link opens a page with the heading “Cardiology”. |
 
 The [step definitions](StepDefinitions/WebsiteSearchSteps.cs) count results without validating every link. The navigation test selects the link by its exact name, so it can pass even if Cardiology appears further down the list.
@@ -38,21 +39,18 @@ Install the .NET 10 SDK and PowerShell 7 (`pwsh`) on both Windows and macOS. Pow
 | [Configuration/TestSettings.cs](Configuration/TestSettings.cs) | Typed settings for navigation and browser launch |
 | [Hooks/HookInitialize.cs](Hooks/HookInitialize.cs) | Run setup, scenario lifecycle and failure handling |
 | [Utilities/AllureManager.cs](Utilities/AllureManager.cs) | Report cleanup, environment details, attachments and HTML generation |
-| [Pipeline/](Pipeline/) and [TestData/](TestData/) | Pipeline YAML and JSON data files. The search outline reads its examples directly from the feature. |
+| `TestReports/` | Generated Allure HTML reports |
+| [pipeline.yml](pipeline.yml) and [TestData/](TestData/) | Empty pipeline placeholder and JSON test data. The search outline reads its examples directly from the feature. |
 
 ## Local setup
 
 ### 1. Open the test project
 
-From the repository root, run the following command. Run all remaining commands from this directory.
-
-```sh
-cd Northumbria.AcceptanceTests
-```
+Run all commands from the repository root, which contains [Northumbria.AcceptanceTests.csproj](Northumbria.AcceptanceTests.csproj).
 
 ### 2. Configure the website and browser
 
-Create `appsettings.Local.json` beside the project file. If it already exists, update the values you need. Keep this file out of version control.
+For optional local overrides, create `appsettings.Local.json` beside the project file. If it already exists, update the values you need. Keep this file out of version control.
 
 ```json
 {
@@ -67,8 +65,6 @@ Create `appsettings.Local.json` beside the project file. If it already exists, u
 ```
 
 Set `HeadLessMode` to `false` to watch the browser. The driver passes the dimensions as a window-size launch argument. It disables Playwright's fixed viewport, so the content area can vary by browser.
-
-The test runner requires `appsettings.Local.json` even when you supply all settings through environment variables. In that case, use `{}` as the file contents.
 
 ### 3. Build and install Chromium
 
@@ -90,7 +86,7 @@ The build restores packages, copies the settings files and creates the Playwrigh
 
 ## Run from the terminal
 
-On Windows and macOS, run all five cases with the default settings from the example above.
+On Windows and macOS, run all six cases from the repository root.
 
 ```sh
 dotnet test
@@ -99,13 +95,14 @@ dotnet test
 To list the cases or run a subset, choose one of these commands.
 
 ```sh
-# List the five cases without launching a browser
+# List the six cases without launching a browser
 dotnet test --list-tests
 
 # Run the three search examples (also tagged criticalPath)
 dotnet test --filter "TestCategory=smoke"
+dotnet test --filter "TestCategory=criticalPath"
 
-# Run the two regression scenarios
+# Run the three regression scenarios
 dotnet test --filter "TestCategory=regression"
 
 # Run only the navigation scenario
@@ -133,10 +130,10 @@ On failure, the runner tries to attach a full-page screenshot and the current UR
 
 ### Configuration
 
-[HookInitialize](Hooks/HookInitialize.cs) loads `TestSettings` once per run from the build output. Later sources override earlier values for the same key.
+[HookInitialize](Hooks/HookInitialize.cs) loads the [TestSettings](Configuration/TestSettings.cs) object once per run from the build output. Later sources override earlier values for the same key.
 
-1. Optional `appsettings.json` supplies shared defaults.
-2. Required `appsettings.Local.json` supplies machine-specific values. Use `{}` if all values come from other sources.
+1. Required `appsettings.json` supplies shared defaults.
+2. Optional `appsettings.Local.json` supplies machine-specific values.
 3. .NET user secrets apply when a user secrets ID is configured.
 4. Environment variables take precedence.
 
@@ -162,14 +159,21 @@ Reqnroll uses BoDi to inject the same `Driver` into the hooks and step definitio
 
 [Driver](Drivers/Driver.cs) starts a fresh browser, context and page for each scenario or example row. After each case, the hook closes the context and browser and disposes Playwright.
 
-**Run scenarios sequentially.** Page objects store `IPage` in static fields, so concurrent scenarios can overwrite each other’s page references.
+[HookInitialize.cs](Hooks/HookInitialize.cs) sets NUnit's assembly-wide `ParallelScope.All`, so scenarios can run concurrently by default. The runner determines the worker count. [appsettings.json](appsettings.json) controls browser settings only.
+
+To run sequentially for one invocation, use the first command below. To allow two workers, use the second.
+
+```sh
+dotnet test -- NUnit.NumberOfTestWorkers=0
+dotnet test -- NUnit.NumberOfTestWorkers=2
+```
 
 ## Troubleshooting
 
-- **Missing settings file** — Check the capital L in `appsettings.Local.json` and rebuild. The build copies the file to `bin/Debug/net10.0/` by default.
+- **Missing settings file** — Check that `appsettings.json` exists and rebuild. The build copies the file to `bin/Debug/net10.0/` by default.
 - **Browser executable missing** — Rebuild and repeat the browser installation step after upgrading Playwright.
-- **Intermittent visibility failures** — [CardiologyPage](Pages/CardiologyPage.cs) uses `IsVisibleAsync()`, which checks immediately. For elements that appear later, use a retrying assertion such as `Assertions.Expect(locator).ToBeVisibleAsync()`.
-- **HTML report missing** — Check the test output for Allure errors. Restart the IDE if its PATH changed. To regenerate the report from the latest Debug run, run this command before starting another test run.
+
+To regenerate the HTML report from existing results, run the following command.
 
 ```sh
 allure generate bin/Debug/net10.0/allure-results --clean --single-file -o TestReports/allure-report

@@ -2,9 +2,12 @@ using Microsoft.Extensions.Configuration;
 using NorthumbriaHealthcare.Automation.Configuration;
 using NorthumbriaHealthcare.Automation.Drivers;
 using NorthumbriaHealthcare.Automation.Utilities;
+using NUnit.Framework;
 using Reqnroll;
 using Reqnroll.BoDi;
 
+// [assembly:Parallelizable(ParallelScope.All)]
+// [assembly:LevelOfParallelism(2)]
 namespace NorthumbriaHealthcare.Automation.Hooks;
 
 [Binding]

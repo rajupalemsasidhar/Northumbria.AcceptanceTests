@@ -2,22 +2,16 @@ using Microsoft.Playwright;
 
 namespace NorthumbriaHealthcare.Automation.Pages;
 
-public class HomePage
+public class HomePage(IPage page)
 {
-    private static IPage? _page;
+    private ILocator BtnDeclineCookies => page.GetByText("Deny additional cookies");
 
-    public HomePage(IPage page) {
-        _page = page;
-    }
-    
-    private ILocator BtnDeclineCookies => _page!.GetByText("Deny additional cookies");
-
-    private ILocator BtnHideAccessibility => _page!.GetByRole(
+    private ILocator BtnHideAccessibility => page.GetByRole(
         AriaRole.Button, new PageGetByRoleOptions { Name = "accessibility tools" });
 
-    private ILocator SearchInput => _page!.GetByPlaceholder("What can we help you to find today?");
+    private ILocator SearchInput => page.GetByPlaceholder("What can we help you to find today?");
 
-    private ILocator BtnSearch => _page!.GetByRole(
+    private ILocator BtnSearch => page.GetByRole(
         AriaRole.Button, new PageGetByRoleOptions { Name = "Search", Exact = true });
     
     public async Task ClickOnDeclineCookiesAsync() => await BtnDeclineCookies.ClickAsync();
