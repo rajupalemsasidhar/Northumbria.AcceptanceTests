@@ -1,3 +1,4 @@
+using Microsoft.Playwright;
 using NorthumbriaHealthcare.Automation.Configuration;
 using NorthumbriaHealthcare.Automation.Drivers;
 using NorthumbriaHealthcare.Automation.Reporting;
@@ -7,7 +8,7 @@ using Reqnroll;
 using Reqnroll.BoDi;
 
 // [assembly: Parallelizable(ParallelScope.All)]
-// [assembly: LevelOfParallelism(3)]
+// [assembly: LevelOfParallelism(6)]
 namespace NorthumbriaHealthcare.Automation.Hooks;
 
 [Binding]
@@ -30,6 +31,7 @@ public class TestHooks(
             _appSettings.BrowserConfig.Browser,
             _appSettings.BrowserConfig.Headless,
             _appSettings.ReportingConfig);
+        Assertions.SetDefaultExpectTimeout(_appSettings.TimeoutsConfig.Assertion);
         await PlaywrightDriver.InitializeBrowserAsync(_appSettings.BrowserConfig);
     }
 

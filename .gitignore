@@ -74,7 +74,7 @@ Desktop.ini
 .env
 .env.*
 !.env.example
-appsettings.Local.json
+appsettings.local.json
 appsettings.*.Local.json
 secrets.json
 *.pfx

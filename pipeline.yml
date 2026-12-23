@@ -15,7 +15,7 @@ parameters:
     displayName: Save Playwright traces on failure
     type: boolean
     default: true
-  - name: recordVideo
+  - name: captureVideoOnFailure
     displayName: Record Playwright videos
     type: boolean
     default: true
@@ -75,14 +75,14 @@ steps:
       AppSettings__ReportingConfig__CaptureScreenshotOnFailure: 'true'
       AppSettings__ReportingConfig__GenerateReport: '${{ parameters.generateReport }}'
       AppSettings__ReportingConfig__CaptureTraceOnFailure: '${{ parameters.captureTraceOnFailure }}'
-      AppSettings__ReportingConfig__RecordVideo: '${{ parameters.recordVideo }}'
+      AppSettings__ReportingConfig__CaptureVideoOnFailure: '${{ parameters.captureVideoOnFailure }}'
 
   - ${{ if parameters.generateReport }}:
       - publish: $(AllureReportDirectory)/index.html
         artifact: allure-report
         condition: succeededOrFailed()
 
-  - ${{ if or(parameters.captureTraceOnFailure, parameters.recordVideo) }}:
+  - ${{ if or(parameters.captureTraceOnFailure, parameters.captureVideoOnFailure) }}:
       - pwsh: |
           function Copy-Evidence($source, $pattern, $folder) {
             if (Test-Path -LiteralPath $source) {
@@ -91,7 +91,7 @@ steps:
             }
           }
           if ('${{ parameters.captureTraceOnFailure }}' -eq 'true') { Copy-Evidence $env:TRACEDIRECTORY '*.zip' traces }
-          if ('${{ parameters.recordVideo }}' -eq 'true') { Copy-Evidence $env:VIDEODIRECTORY '*.webm' videos }
+          if ('${{ parameters.captureVideoOnFailure }}' -eq 'true') { Copy-Evidence $env:VIDEODIRECTORY '*.webm' videos }
         displayName: Collect Playwright traces and videos
         condition: succeededOrFailed()
 

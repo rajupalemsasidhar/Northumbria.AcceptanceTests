@@ -9,7 +9,7 @@ public static class ConfigurationLoader
         IConfiguration configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json")
-            .AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true)
+            .AddJsonFile("appsettings.local.json", optional: true)
             .AddUserSecrets<AppSettings>()
             .AddEnvironmentVariables()
             .Build();

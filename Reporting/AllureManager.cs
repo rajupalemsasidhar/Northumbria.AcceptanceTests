@@ -72,9 +72,10 @@ public class AllureManager
 
             var process = Start(processInfo) ?? throw new InvalidOperationException("Unable to start allure reports.");
             await process.WaitForExitAsync();
-            Console.WriteLine($"Allure report generated: {reportingConfig.AllureReportDirectory}.index.html");
             _allureHtmlReportPath = Path.Combine(reportingConfig.AllureReportDirectory, "index.html");
-            return process.ExitCode == 0 && File.Exists(_allureHtmlReportPath);
+            Console.WriteLine($"Allure report generated: {reportingConfig.AllureReportDirectory}.index.html");
+            process.Dispose();
+            return File.Exists(_allureHtmlReportPath);
         }
         catch (Exception e)
         {

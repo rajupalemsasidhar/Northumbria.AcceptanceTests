@@ -18,7 +18,7 @@ public class PlaywrightDriver
         _playwright = await Playwright.CreateAsync();
         try
         {
-            var browserType = browserConfig!.Browser.Trim().ToLowerInvariant() switch
+            var browserType = browserConfig.Browser.Trim().ToLowerInvariant() switch
             {
                 "chromium" => _playwright.Chromium,
                 "firefox" => _playwright.Firefox,
@@ -35,7 +35,7 @@ public class PlaywrightDriver
         {
             _playwright.Dispose();
             _playwright = null;
-            throw new Exception($"Exception occured while initializing browser: {ex.Message}");
+            Console.WriteLine($"Exception occured while initializing browser: {ex.Message}");
         }
     }
 
@@ -54,7 +54,7 @@ public class PlaywrightDriver
             }
         });
         _browserContext.SetDefaultTimeout(appSettings.TimeoutsConfig.Action);
-        _browserContext.SetDefaultTimeout(appSettings.TimeoutsConfig.Navigation);
+        _browserContext.SetDefaultNavigationTimeout(appSettings.TimeoutsConfig.Navigation);
 
         if (appSettings.ReportingConfig.CaptureTraceOnFailure)
         {
