@@ -18,7 +18,7 @@ Scenario Outline: Find healthcare information by keyword
 
 Examples:
     | Keyword    |
-    | Cardology |
+    | Cardiology |
     | Diabetes   |
     | Pharmacy   |
 

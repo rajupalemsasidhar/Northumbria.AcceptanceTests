@@ -44,7 +44,7 @@ public class PlaywrightDriver
         _browserContext = await _browser!.NewContextAsync(new BrowserNewContextOptions
         {
             BaseURL = appSettings.ApplicationConfig.BaseUrl,
-            RecordVideoDir = appSettings.ReportingConfig.RecordVideo
+            RecordVideoDir = appSettings.ReportingConfig.CaptureVideoOnFailure
                 ? appSettings.ReportingConfig.VideoDirectory
                 : null,
             ViewportSize = new ViewportSize
@@ -96,6 +96,14 @@ public class PlaywrightDriver
         finally
         {
             await _browserContext.CloseAsync();
+
+            if (_page.Video is not null)
+            {
+                if (failed)
+                    Console.WriteLine($"Failure video saved to: {await _page.Video.PathAsync()}");
+                else
+                    await _page.Video.DeleteAsync();
+            }
         }
     }
 
