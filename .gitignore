@@ -20,6 +20,7 @@ artifacts/
 [Tt]est[Rr]esults/
 allure-results/
 allure-report/
+playwright-evidence/
 *.html
 allure-reports/
 *.trx

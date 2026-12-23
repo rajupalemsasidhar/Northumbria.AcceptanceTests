@@ -45,7 +45,7 @@ public class PlaywrightDriver
         {
             BaseURL = appSettings.ApplicationConfig.BaseUrl,
             RecordVideoDir = appSettings.ReportingConfig.RecordVideo
-                ? Path.Combine(AppContext.BaseDirectory, "videos")
+                ? appSettings.ReportingConfig.VideoDirectory
                 : null,
             ViewportSize = new ViewportSize
             {
@@ -56,7 +56,7 @@ public class PlaywrightDriver
         _browserContext.SetDefaultTimeout(appSettings.TimeoutsConfig.Action);
         _browserContext.SetDefaultTimeout(appSettings.TimeoutsConfig.Navigation);
 
-        if (appSettings.ReportingConfig.CaptureScreenshotOnFailure)
+        if (appSettings.ReportingConfig.CaptureTraceOnFailure)
         {
             await _browserContext.Tracing.StartAsync(new TracingStartOptions
             {
@@ -70,7 +70,7 @@ public class PlaywrightDriver
         _page = await _browserContext.NewPageAsync();
     }
 
-    public async Task CloseContextAsync(bool failed)
+    public async Task CloseContextAsync(ReportingConfig reportingConfig, bool failed)
     {
         if (_browserContext is null) return;
 
@@ -78,7 +78,7 @@ public class PlaywrightDriver
         {
             if (_tracing)
             {
-                var path = failed ? Path.Combine(AppContext.BaseDirectory, "traces", $"{Guid.NewGuid():N}.zip") : null;
+                var path = failed ? Path.Combine(reportingConfig.TraceDirectory, $"{Guid.NewGuid():N}.zip") : null;
 
                 if (path is not null)
                     Directory.CreateDirectory(Path.GetDirectoryName(path)!);

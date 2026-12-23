@@ -6,5 +6,5 @@ public class AppSettings
     public ApplicationConfig ApplicationConfig { get; init; }
     public BrowserConfig BrowserConfig { get; init; }
     public TimeoutsConfig TimeoutsConfig { get; init; }
-    public ReportingSettings ReportingConfig { get; init; } = new();
+    public ReportingConfig ReportingConfig { get; init; } = new();
 }

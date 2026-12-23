@@ -1,10 +1,14 @@
 namespace NorthumbriaHealthcare.Automation.Configuration;
 
-public class ReportingSettings
+public class ReportingConfig
 {
     public bool GenerateReport { get; init; }
     public bool OpenReport { get; init; }
     public bool CaptureScreenshotOnFailure { get; init; }
     public bool CaptureTraceOnFailure { get; init; }
     public bool RecordVideo { get; init; }
+    public string VideoDirectory { get; init; }
+    public string TraceDirectory { get; init; }
+    public string AllureReportDirectory { get; init; }
+    public string AllureResultsDirectory { get; init; }
 }

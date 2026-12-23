@@ -1,6 +1,7 @@
 using Microsoft.Playwright;
 using NorthumbriaHealthcare.Automation.Drivers;
 using NorthumbriaHealthcare.Automation.Pages;
+using NorthumbriaHealthcare.Automation.Pages.Services;
 using Reqnroll;
 
 namespace NorthumbriaHealthcare.Automation.StepDefinitions;
@@ -25,7 +26,7 @@ public class SearchSteps(PlaywrightDriver playwrightDriver, ScenarioContext scen
     {
         await _searchResultsPage.SelectExactResultAsync(scenarioContext.Get<string>("keyword"));
     }
-    
+
     [When("the user searches without entering a keyword")]
     public async Task WhenTheUserSearchesWithoutEnteringAKeyword()
     {

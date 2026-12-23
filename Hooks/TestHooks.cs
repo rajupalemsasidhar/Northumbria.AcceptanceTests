@@ -24,11 +24,12 @@ public class TestHooks(
     {
         _appSettings = ConfigurationLoader.Load();
         _testData = TestDataLoader.LoadTestData();
-        AllureManager.CleanupOldReports();
+        AllureManager.CleanupOldReports(_appSettings.ReportingConfig);
         AllureManager.WriteEnvironmentInfo(
             _appSettings.ApplicationConfig.BaseUrl,
             _appSettings.BrowserConfig.Browser,
-            _appSettings.BrowserConfig.Headless);
+            _appSettings.BrowserConfig.Headless,
+            _appSettings.ReportingConfig);
         await PlaywrightDriver.InitializeBrowserAsync(_appSettings.BrowserConfig);
     }
 
@@ -62,7 +63,7 @@ public class TestHooks(
 
     [AfterScenario]
     public async Task CleanupScenarioAsync() =>
-        await playwrightDriver.CloseContextAsync(scenarioContext.TestError is not null);
+        await playwrightDriver.CloseContextAsync(_appSettings.ReportingConfig, scenarioContext.TestError is not null);
 
     [AfterTestRun]
     public static async Task CleanupTestRunAsync()
@@ -75,7 +76,7 @@ public class TestHooks(
         {
             if (_appSettings?.ReportingConfig is { GenerateReport: true })
             {
-                var generated = await AllureManager.GenerateHtmlReportAsync();
+                var generated = await AllureManager.GenerateHtmlReportAsync(_appSettings.ReportingConfig);
                 if (generated && _appSettings.ReportingConfig.OpenReport)
                     AllureManager.OpenGeneratedHtmlReport();
             }

@@ -6,13 +6,22 @@ trigger:
 pool:
   vmImage: ubuntu-latest
 
+parameters:
+  - name: generateReport
+    displayName: Generate Allure HTML report
+    type: boolean
+    default: true
+  - name: captureTraceOnFailure
+    displayName: Save Playwright traces on failure
+    type: boolean
+    default: true
+  - name: recordVideo
+    displayName: Record Playwright videos
+    type: boolean
+    default: true
+
 variables:
   buildConfiguration: Release
-  AppSettings__BrowserConfig__Headless: 'true'
-  AppSettings__BrowserConfig__Browser: chromium
-  AppSettings__ReportingConfig__GenerateReport: 'false'
-  AppSettings__ReportingConfig__OpenReport: 'false'
-  AppSettings__ReportingConfig__CaptureScreenshotOnFailure: 'true'
 
 steps:
   - task: UseDotNet@2
@@ -34,6 +43,23 @@ steps:
       ./bin/$(buildConfiguration)/net10.0/playwright.ps1 install --with-deps chromium
     displayName: Install Playwright browser
 
+  - pwsh: |
+      $base = (Resolve-Path 'bin/$(buildConfiguration)/net10.0').Path
+      $settings = (Get-Content -Raw "$base/appsettings.json" | ConvertFrom-Json).AppSettings.ReportingConfig
+      if (Test-Path "$base/appsettings.local.json") {
+        $localSettings = (Get-Content -Raw "$base/appsettings.local.json" | ConvertFrom-Json).AppSettings.ReportingConfig
+      }
+      foreach ($key in 'AllureReportDirectory', 'TraceDirectory', 'VideoDirectory') {
+        $path = [Environment]::GetEnvironmentVariable("APPSETTINGS__REPORTINGCONFIG__$($key.ToUpperInvariant())") ?? $localSettings.$key ?? $settings.$key
+        $absolute = [IO.Path]::GetFullPath($path, $base)
+        Write-Host "##vso[task.setvariable variable=$key]$absolute"
+      }
+    displayName: Read reporting directories from test settings
+
+  - ${{ if parameters.generateReport }}:
+      - script: npm install --global allure-commandline@2.32.0
+        displayName: Install Allure CLI
+
   - script: >
       dotnet test
       --configuration $(buildConfiguration)
@@ -43,20 +69,32 @@ steps:
       --results-directory TestResults
     displayName: Run smoke tests
     env:
-      TestSettings__Headless: 'true'
-      TestSettings__Browser: chromium
-      TestSettings__Reporting__CaptureScreenshotOnFailure: 'true'
+      AppSettings__BrowserConfig__Headless: 'true'
+      AppSettings__BrowserConfig__Browser: chromium
+      AppSettings__ReportingConfig__OpenReport: 'false'
+      AppSettings__ReportingConfig__CaptureScreenshotOnFailure: 'true'
+      AppSettings__ReportingConfig__GenerateReport: '${{ parameters.generateReport }}'
+      AppSettings__ReportingConfig__CaptureTraceOnFailure: '${{ parameters.captureTraceOnFailure }}'
+      AppSettings__ReportingConfig__RecordVideo: '${{ parameters.recordVideo }}'
 
-  - task: CopyFiles@2
-    displayName: Collect Playwright traces and videos
-    condition: succeededOrFailed()
-    inputs:
-      SourceFolder: 'bin/$(buildConfiguration)/net10.0'
-      Contents: |
-        traces/**/*.zip
-        videos/**/*.webm
-      TargetFolder: '$(Build.ArtifactStagingDirectory)'
+  - ${{ if parameters.generateReport }}:
+      - publish: $(AllureReportDirectory)/index.html
+        artifact: allure-report
+        condition: succeededOrFailed()
 
-  - publish: $(Build.ArtifactStagingDirectory)
-    artifact: playwright-evidence
-    condition: succeededOrFailed()
+  - ${{ if or(parameters.captureTraceOnFailure, parameters.recordVideo) }}:
+      - pwsh: |
+          function Copy-Evidence($source, $pattern, $folder) {
+            if (Test-Path -LiteralPath $source) {
+              $target = New-Item -ItemType Directory -Force -Path "$env:BUILD_ARTIFACTSTAGINGDIRECTORY/$folder"
+              Get-ChildItem -LiteralPath $source -File -Filter $pattern | Copy-Item -Destination $target
+            }
+          }
+          if ('${{ parameters.captureTraceOnFailure }}' -eq 'true') { Copy-Evidence $env:TRACEDIRECTORY '*.zip' traces }
+          if ('${{ parameters.recordVideo }}' -eq 'true') { Copy-Evidence $env:VIDEODIRECTORY '*.webm' videos }
+        displayName: Collect Playwright traces and videos
+        condition: succeededOrFailed()
+
+      - publish: $(Build.ArtifactStagingDirectory)
+        artifact: playwright-evidence
+        condition: succeededOrFailed()

@@ -2,28 +2,25 @@ using System.Diagnostics;
 using System.Text;
 using Allure.Net.Commons;
 using Microsoft.Playwright;
+using NorthumbriaHealthcare.Automation.Configuration;
 using static System.Diagnostics.Process;
 
 namespace NorthumbriaHealthcare.Automation.Reporting;
 
 public class AllureManager
 {
-    private static readonly string ProjectRootPath =
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
-
-    private static readonly string AllureResultsPath = Path.Combine(AppContext.BaseDirectory, "allure-results");
-    private static readonly string AllureReportPath = Path.Combine(ProjectRootPath, "TestReports", "allure-report");
     private static string _allureHtmlReportPath;
 
-    public static void CleanupOldReports()
+    public static void CleanupOldReports(ReportingConfig reportingConfig)
     {
-        if (Directory.Exists(AllureResultsPath))
-            Directory.Delete(AllureResultsPath, true);
+        if (Directory.Exists(reportingConfig.AllureResultsDirectory))
+            Directory.Delete(reportingConfig.AllureResultsDirectory, true);
     }
 
-    public static void WriteEnvironmentInfo(string baseUrl, string browser, bool headless)
+    public static void WriteEnvironmentInfo(string baseUrl, string browser, bool headless,
+        ReportingConfig reportingConfig)
     {
-        Directory.CreateDirectory(AllureResultsPath);
+        Directory.CreateDirectory(reportingConfig.AllureResultsDirectory);
 
         string[] environmentInfo =
         [
@@ -37,12 +34,13 @@ public class AllureManager
             "Test.Runner : NUnit"
         ];
 
-        File.WriteAllLines(Path.Combine(AllureResultsPath, "environment.properties"), environmentInfo);
+        File.WriteAllLines(
+            Path.Combine(reportingConfig.AllureResultsDirectory, "environment.properties"), environmentInfo);
     }
 
-    public static async Task<bool> GenerateHtmlReportAsync()
+    public static async Task<bool> GenerateHtmlReportAsync(ReportingConfig reportingConfig)
     {
-        if (!Directory.Exists(AllureResultsPath))
+        if (!Directory.Exists(reportingConfig.AllureResultsDirectory))
         {
             Console.WriteLine("Allure results directory not found.");
             return false;
@@ -66,16 +64,16 @@ public class AllureManager
             }
 
             processInfo.ArgumentList.Add("generate");
-            processInfo.ArgumentList.Add(AllureResultsPath);
+            processInfo.ArgumentList.Add(reportingConfig.AllureResultsDirectory);
             processInfo.ArgumentList.Add("--clean");
             processInfo.ArgumentList.Add("--single-file");
             processInfo.ArgumentList.Add("-o");
-            processInfo.ArgumentList.Add(AllureReportPath);
+            processInfo.ArgumentList.Add(reportingConfig.AllureReportDirectory);
 
             var process = Start(processInfo) ?? throw new InvalidOperationException("Unable to start allure reports.");
             await process.WaitForExitAsync();
-            Console.WriteLine($"Allure report generated: {Path.Combine(AllureReportPath, "index.html")}");
-            _allureHtmlReportPath = Path.Combine(AppContext.BaseDirectory, AllureReportPath, "index.html");
+            Console.WriteLine($"Allure report generated: {reportingConfig.AllureReportDirectory}.index.html");
+            _allureHtmlReportPath = Path.Combine(reportingConfig.AllureReportDirectory, "index.html");
             return process.ExitCode == 0 && File.Exists(_allureHtmlReportPath);
         }
         catch (Exception e)
