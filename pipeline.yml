@@ -1,0 +1,62 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: Release
+  AppSettings__BrowserConfig__Headless: 'true'
+  AppSettings__BrowserConfig__Browser: chromium
+  AppSettings__ReportingConfig__GenerateReport: 'false'
+  AppSettings__ReportingConfig__OpenReport: 'false'
+  AppSettings__ReportingConfig__CaptureScreenshotOnFailure: 'true'
+
+steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      packageType: sdk
+      version: 10.x
+
+  - script: dotnet restore
+    displayName: Restore dependencies
+
+  - script: >
+      dotnet build
+      --configuration $(buildConfiguration)
+      --no-restore
+    displayName: Build acceptance tests
+
+  - pwsh: |
+      ./bin/$(buildConfiguration)/net10.0/playwright.ps1 install --with-deps chromium
+    displayName: Install Playwright browser
+
+  - script: >
+      dotnet test
+      --configuration $(buildConfiguration)
+      --no-build
+      --filter "TestCategory=smoke"
+      --logger "trx;LogFileName=acceptance.trx"
+      --results-directory TestResults
+    displayName: Run smoke tests
+    env:
+      TestSettings__Headless: 'true'
+      TestSettings__Browser: chromium
+      TestSettings__Reporting__CaptureScreenshotOnFailure: 'true'
+
+  - task: CopyFiles@2
+    displayName: Collect Playwright traces and videos
+    condition: succeededOrFailed()
+    inputs:
+      SourceFolder: 'bin/$(buildConfiguration)/net10.0'
+      Contents: |
+        traces/**/*.zip
+        videos/**/*.webm
+      TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+  - publish: $(Build.ArtifactStagingDirectory)
+    artifact: playwright-evidence
+    condition: succeededOrFailed()

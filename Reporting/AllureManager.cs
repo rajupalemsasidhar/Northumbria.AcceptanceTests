@@ -8,9 +8,12 @@ namespace NorthumbriaHealthcare.Automation.Reporting;
 
 public class AllureManager
 {
-    private static readonly string ProjectRootPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+    private static readonly string ProjectRootPath =
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+
     private static readonly string AllureResultsPath = Path.Combine(AppContext.BaseDirectory, "allure-results");
     private static readonly string AllureReportPath = Path.Combine(ProjectRootPath, "TestReports", "allure-report");
+    private static string _allureHtmlReportPath;
 
     public static void CleanupOldReports()
     {
@@ -18,7 +21,7 @@ public class AllureManager
             Directory.Delete(AllureResultsPath, true);
     }
 
-    public static void WriteEnvironmentInfo(string? browser, string? baseUrl, bool headless)
+    public static void WriteEnvironmentInfo(string baseUrl, string browser, bool headless)
     {
         Directory.CreateDirectory(AllureResultsPath);
 
@@ -37,13 +40,16 @@ public class AllureManager
         File.WriteAllLines(Path.Combine(AllureResultsPath, "environment.properties"), environmentInfo);
     }
 
-    public static async Task GenerateHtmlReportAsync()
+    public static async Task<bool> GenerateHtmlReportAsync()
     {
+        if (!Directory.Exists(AllureResultsPath))
+        {
+            Console.WriteLine("Allure results directory not found.");
+            return false;
+        }
+
         try
         {
-            if (!Directory.Exists(AllureResultsPath))
-                Console.WriteLine("Allure results directory not found.");
-            
             // Generate standalone HTML report
             var processInfo = new ProcessStartInfo
             {
@@ -58,7 +64,7 @@ public class AllureManager
                 processInfo.ArgumentList.Add("/c");
                 processInfo.ArgumentList.Add("allure");
             }
-            
+
             processInfo.ArgumentList.Add("generate");
             processInfo.ArgumentList.Add(AllureResultsPath);
             processInfo.ArgumentList.Add("--clean");
@@ -68,20 +74,30 @@ public class AllureManager
 
             var process = Start(processInfo) ?? throw new InvalidOperationException("Unable to start allure reports.");
             await process.WaitForExitAsync();
-
-            // autoload the generated allure report file at the end of execution
-            var htmlReport = Path.Combine(AppContext.BaseDirectory, AllureReportPath, "index.html");
-            Start(new ProcessStartInfo
-            {
-                FileName = htmlReport,
-                UseShellExecute = true
-            })!.Dispose();
-
             Console.WriteLine($"Allure report generated: {Path.Combine(AllureReportPath, "index.html")}");
+            _allureHtmlReportPath = Path.Combine(AppContext.BaseDirectory, AllureReportPath, "index.html");
+            return process.ExitCode == 0 && File.Exists(_allureHtmlReportPath);
         }
         catch (Exception e)
         {
             Console.WriteLine($"Failed to generate allure reports: {e.Message}");
+            return false;
+        }
+    }
+
+    public static void OpenGeneratedHtmlReport()
+    {
+        try
+        {
+            Start(new ProcessStartInfo
+            {
+                FileName = _allureHtmlReportPath,
+                UseShellExecute = true
+            })!.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to open allure reports: {ex.Message}");
         }
     }
 

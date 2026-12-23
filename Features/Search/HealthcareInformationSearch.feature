@@ -1,4 +1,5 @@
-Feature: HealthcareSearch
+Feature: HealthcareInformationSearch
+
 As a visitor to the healthcare website
 I want to search for healthcare information
 So that I can find relevant services and guidance
@@ -17,7 +18,7 @@ Scenario Outline: Find healthcare information by keyword
 
 Examples:
     | Keyword    |
-    | Cardiology |
+    | Cardology |
     | Diabetes   |
     | Pharmacy   |
 

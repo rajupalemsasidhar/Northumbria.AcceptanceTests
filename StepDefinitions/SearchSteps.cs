@@ -9,21 +9,21 @@ namespace NorthumbriaHealthcare.Automation.StepDefinitions;
 public class SearchSteps(PlaywrightDriver playwrightDriver, ScenarioContext scenarioContext)
 {
     private readonly HomePage _homePage = new(playwrightDriver);
-    private readonly SearchResultPage _searchResultPage = new(playwrightDriver);
+    private readonly SearchResultsPage _searchResultsPage = new(playwrightDriver);
     private readonly CardiologyPage _cardiologyPage = new(playwrightDriver);
 
     [When("the user searches for {string}")]
-    public async Task WhenTheUserSearchesFor(string searchText)
+    public async Task WhenTheUserSearchesFor(string keyword)
     {
-        scenarioContext.Add("searchText", searchText);
-        await _homePage.SearchAsync(searchText);
-        await _searchResultPage.WaitForResultPageToLoadAsync(searchText);
+        scenarioContext.Add("keyword", keyword);
+        await _homePage.SearchAsync(keyword);
+        await _searchResultsPage.WaitForResultPageToLoadAsync(keyword);
     }
 
     [When("the user selects the result matching the keyword")]
     public async Task WhenTheUserSelectsTheResultMatchingTheKeyword()
     {
-        await _searchResultPage.ClickOnExactMatchingRecordAsync(scenarioContext.Get<string>("searchText"));
+        await _searchResultsPage.SelectExactResultAsync(scenarioContext.Get<string>("keyword"));
     }
     
     [When("the user searches without entering a keyword")]
@@ -35,28 +35,35 @@ public class SearchSteps(PlaywrightDriver playwrightDriver, ScenarioContext scen
     [Then("matching search results should be displayed")]
     public async Task ThenMatchingSearchResultsShouldBeDisplayed()
     {
-        await Assertions.Expect(_searchResultPage.SearchResultsHeading).ToBeVisibleAsync();
-        await Assertions.Expect(_searchResultPage.PageResultNotFoundError).Not.ToBeVisibleAsync();
-        await Assertions.Expect(_searchResultPage.FileResultNotFoundError).Not.ToBeVisibleAsync();
+        var keyword = scenarioContext.Get<string>("keyword");
+        var matches = _searchResultsPage.ResultsWithLinks.Filter(new LocatorFilterOptions
+        {
+            HasText = keyword
+        });
+        await Assertions.Expect(matches.First).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.SearchResultsHeading).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.PageResultNotFoundError).Not.ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.FileResultNotFoundError).Not.ToBeVisibleAsync();
     }
 
     [Then("the search field should retain {string}")]
-    public async Task ThenTheSearchFieldShouldRetainString(string searchText)
+    public async Task ThenTheSearchFieldShouldRetainKeyword(string keyword)
     {
-        await Assertions.Expect(_searchResultPage.SearchTextLocator).ToHaveValueAsync(searchText);
+        await Assertions.Expect(_searchResultsPage.SearchInput).ToHaveValueAsync(keyword);
     }
 
     [Then("every result on the first page should contain a link")]
     public async Task ThenEveryResultOnTheFirstPageShouldContainALink()
     {
-        await Assertions.Expect(_searchResultPage.PageResults.First).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.PageResults.First).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.ResultsWithoutLinks).ToHaveCountAsync(0);
     }
 
     [Then("the user should see that no pages or files were found")]
     public async Task ThenNoPagesOrFilesShouldBeFound()
     {
-        await Assertions.Expect(_searchResultPage.PageResultNotFoundError).ToBeVisibleAsync();
-        await Assertions.Expect(_searchResultPage.FileResultNotFoundError).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.PageResultNotFoundError).ToBeVisibleAsync();
+        await Assertions.Expect(_searchResultsPage.FileResultNotFoundError).ToBeVisibleAsync();
     }
 
     [Then("the Cardiology page should be displayed")]
@@ -68,6 +75,6 @@ public class SearchSteps(PlaywrightDriver playwrightDriver, ScenarioContext scen
     [Then("the suggestions heading should read {string}")]
     public async Task ThenTheSuggestionsHeadingShouldRead(string suggestedMessage)
     {
-        await Assertions.Expect(_searchResultPage.SuggestedMessage).ToHaveTextAsync(suggestedMessage);
+        await Assertions.Expect(_searchResultsPage.SuggestedHeading).ToHaveTextAsync(suggestedMessage);
     }
 }
