@@ -21,10 +21,11 @@ Examples:
     | Cardiology |
     | Diabetes   |
     | Pharmacy   |
+    | Cardology  |
 
 @regression
 Scenario: Search for a keyword with no matching results
-    When the user searches for "Cardology"
+    When the user searches for "Sasidhar"
     Then the user should see that no pages or files were found
 
 @regression
