@@ -139,6 +139,10 @@ With the shared settings, the runner uses the Allure CLI to generate and open a 
 
 Relative paths in `ReportingConfig` resolve from the build output directory. When enabled, tracing and recording start during scenario setup. The driver saves traces for failures and deletes videos for passing cases.
 
+## GitHub Actions
+
+[Acceptance tests](.github/workflows/acceptance-tests.yml) runs the full suite in headless Chromium on Ubuntu on every branch and tag push. In GitHub, open **Actions → Acceptance tests**, select a run and download `acceptance-results` for the TRX results, Allure HTML report and any failure traces or videos.
+
 ## Azure Pipelines
 
 On changes to `main`, [pipeline.yml](pipeline.yml) builds in Release mode on Ubuntu and runs the three `smoke` examples in headless Chromium. It enables failure screenshots, disables automatic report opening and writes test results to `TestResults/acceptance.trx`.

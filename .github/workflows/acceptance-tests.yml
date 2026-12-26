@@ -1,0 +1,48 @@
+name: Acceptance tests
+
+'on': push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build acceptance tests
+        run: dotnet build Northumbria.AcceptanceTests.csproj --configuration Release
+
+      - name: Install Chromium and system dependencies
+        shell: pwsh
+        run: ./bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Install Allure CLI
+        run: npm install --global allure-commandline@2.32.0
+
+      - name: Run all acceptance tests
+        env:
+          AppSettings__BrowserConfig__Headless: 'true'
+          AppSettings__BrowserConfig__Browser: chromium
+          AppSettings__ReportingConfig__OpenReport: 'false'
+          AppSettings__ReportingConfig__CaptureTraceOnFailure: 'true'
+          AppSettings__ReportingConfig__CaptureVideoOnFailure: 'true'
+        run: >
+          dotnet test Northumbria.AcceptanceTests.csproj --configuration Release
+          --no-build --logger "trx;LogFileName=acceptance.trx"
+          --results-directory TestResults
+
+      - name: Upload results and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-results
+          path: |
+            TestResults/acceptance.trx
+            TestReports/allure-report/index.html
+            TestReports/playwright-evidence/
